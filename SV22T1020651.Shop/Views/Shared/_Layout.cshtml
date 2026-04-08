@@ -1,0 +1,73 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SV22T1020651 Shop</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/SV22T1020651.Shop.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="site-shell">
+        <header class="site-header">
+            <div class="container py-3">
+                <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+                    <a class="brand-mark text-decoration-none" asp-controller="Product" asp-action="Index">
+                        <span class="brand-kicker">Customer Store</span>
+                        <strong>SV22T1020651 Shop</strong>
+                    </a>
+                    <nav class="d-flex flex-wrap gap-2 align-items-center">
+                        <a class="btn btn-light nav-chip" asp-controller="Product" asp-action="Index">Sản phẩm</a>
+                        <a class="btn btn-light nav-chip cart-nav-chip" asp-controller="Cart" asp-action="Index">
+                            <span class="cart-nav-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="9" cy="20" r="1.5"></circle>
+                                    <circle cx="18" cy="20" r="1.5"></circle>
+                                    <path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 7H7.2"></path>
+                                </svg>
+                            </span>
+                            <span>Giỏ hàng</span>
+                            <span class="badge cart-count-badge ms-1">@ShoppingCartService.CountItems()</span>
+                        </a>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <a class="btn btn-light nav-chip" asp-controller="Order" asp-action="History">Đơn hàng của tôi</a>
+                            <a class="btn btn-light nav-chip" asp-controller="Account" asp-action="Profile">@User.Identity.Name</a>
+                            <a class="btn btn-outline-light nav-chip-dark" asp-controller="Account" asp-action="Logout">Đăng xuất</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-light nav-chip" asp-controller="Account" asp-action="Login">Đăng nhập</a>
+                            <a class="btn btn-outline-light nav-chip-dark" asp-controller="Account" asp-action="Register">Đăng ký</a>
+                        }
+                    </nav>
+                </div>
+            </div>
+        </header>
+
+        <main class="container py-4">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success shop-alert shop-alert-success shadow-sm">@TempData["SuccessMessage"]</div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger shop-alert shop-alert-danger shadow-sm">@TempData["ErrorMessage"]</div>
+            }
+            @RenderBody()
+        </main>
+
+        <footer class="site-footer">
+            <div class="container py-4 d-flex flex-column flex-md-row justify-content-between gap-2">
+                <div>Tra cứu sản phẩm, đặt hàng và theo dõi lịch sử mua sắm.</div>
+                <div>© 2026 SV22T1020651.Shop</div>
+            </div>
+        </footer>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

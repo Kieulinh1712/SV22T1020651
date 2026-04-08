@@ -1,0 +1,78 @@
+﻿@model OrderHistoryPageViewModel
+@using SV22T1020651.Models.Sales
+@{
+    ViewData["Title"] = "Lịch sử mua hàng";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-1">Lịch sử mua hàng</h1>
+        <p class="text-secondary mb-0">Theo dõi trạng thái xử lý và toàn bộ đơn hàng cá nhân của bạn.</p>
+    </div>
+    <form method="get" class="d-flex gap-2">
+        <select class="form-select" name="status">
+            <option value="">Tất cả trạng thái</option>
+            @foreach (OrderStatusEnum value in Enum.GetValues(typeof(OrderStatusEnum)))
+            {
+                <option value="@value" selected="@(Model.Status == value)">@value.GetDescription()</option>
+            }
+        </select>
+        <button class="btn btn-dark" type="submit">Lọc</button>
+    </form>
+</div>
+
+@if (!Model.Orders.DataItems.Any())
+{
+    <div class="empty-state">
+        <h3>Chưa có đơn hàng nào</h3>
+        <p>Khi bạn đặt mua, lịch sử đơn hàng sẽ xuất hiện tại đây.</p>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Ngày đặt</th>
+                        <th>Trạng thái</th>
+                        <th>Số lượng</th>
+                        <th>Tổng tiền</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Orders.DataItems)
+                    {
+                        <tr>
+                            <td class="fw-semibold">#@item.OrderID</td>
+                            <td>@item.OrderTime.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td><span class="status-pill @item.Status.GetShopStatusClass()">@item.Status.GetDescription()</span></td>
+                            <td>@item.TotalItems</td>
+                            <td>@item.TotalAmount.ToString("N0") đ</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-dark" asp-controller="Order" asp-action="Detail" asp-route-id="@item.OrderID">Xem chi tiết</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@if (Model.Orders.PageCount > 1)
+{
+    <nav class="mt-4">
+        <ul class="pagination">
+            @for (var pageNumber = 1; pageNumber <= Model.Orders.PageCount; pageNumber++)
+            {
+                <li class="page-item @(pageNumber == Model.Orders.Page ? "active" : null)">
+                    <a class="page-link" asp-controller="Order" asp-action="History" asp-route-page="@pageNumber" asp-route-status="@Model.Status">@pageNumber</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

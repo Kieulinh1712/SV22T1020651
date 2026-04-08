@@ -1,0 +1,246 @@
+﻿@model ProductCatalogPageViewModel
+@{
+    ViewData["Title"] = "Danh mục sản phẩm";
+}
+
+<section class="product-hero mb-4">
+    <div class="row g-4 align-items-center">
+        <div class="col-lg-7">
+            <span class="eyebrow">Bộ sưu tập nổi bật</span>
+            <h1 class="product-hero-title">Chọn nhanh sản phẩm phù hợp cho không gian sống của bạn.</h1>
+            <p class="product-hero-text">
+                Duyệt theo loại hàng, khoảng giá và mua ngay chỉ trong vài bước với giao diện đặt hàng gọn gàng hơn.
+            </p>
+            <div class="product-hero-badges">
+                <span class="product-badge-soft">Giao diện trực quan</span>
+                <span class="product-badge-soft">Đặt hàng nhanh</span>
+                <span class="product-badge-soft">Theo dõi đơn tiện lợi</span>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <form method="get" asp-controller="Product" asp-action="Index" class="card border-0 shadow-sm filter-card product-filter-card">
+                <div class="card-body">
+                    <div class="product-filter-title">Tìm sản phẩm</div>
+                    <div class="mb-3">
+                        <label class="form-label">Tên mặt hàng</label>
+                        <input class="form-control" name="SearchValue" value="@Model.SearchInput.SearchValue" placeholder="Nhập tên sản phẩm..." />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Loại hàng</label>
+                        <select class="form-select" name="CategoryID" asp-items="Model.Categories"></select>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Giá từ</label>
+                            <input class="form-control price-filter-input"
+                                   type="text"
+                                   inputmode="numeric"
+                                   name="MinPrice"
+                                   value="@(Model.SearchInput.MinPrice > 0 ? Model.SearchInput.MinPrice?.ToString("N0") : string.Empty)" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Đến giá</label>
+                            <input class="form-control price-filter-input"
+                                   type="text"
+                                   inputmode="numeric"
+                                   name="MaxPrice"
+                                   value="@(Model.SearchInput.MaxPrice > 0 ? Model.SearchInput.MaxPrice?.ToString("N0") : string.Empty)" />
+                        </div>
+                    </div>
+                    <input type="hidden" name="Page" value="1" />
+                    <button type="submit" class="btn btn-dark w-100 mt-3 product-search-btn">Tìm kiếm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section class="product-list-header mb-3">
+    <div>
+        <h2 class="h4 mb-1">Danh sách sản phẩm</h2>
+        <p class="text-secondary mb-0">Tìm thấy @Model.Products.RowCount sản phẩm phù hợp.</p>
+    </div>
+</section>
+
+<div class="row g-4">
+    @foreach (var item in Model.Products.DataItems)
+    {
+        <div class="col-sm-6 col-xl-4">
+            <div class="card h-100 border-0 shadow-sm product-card product-showcase-card">
+                <div class="product-media product-media-tall">
+                    @if (!string.IsNullOrWhiteSpace(item.Photo))
+                    {
+                        <img src="~/images/products/@item.Photo" alt="@item.ProductName" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                    }
+                    <div class="product-fallback" style="display:@(string.IsNullOrWhiteSpace(item.Photo) ? "flex" : "none")">Không có ảnh</div>
+                    <div class="product-card-overlay"></div>
+                </div>
+
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                        <span class="product-category">@item.CategoryName</span>
+                        <span class="product-unit-chip">@(string.IsNullOrWhiteSpace(item.Unit) ? "Sản phẩm" : item.Unit)</span>
+                    </div>
+
+                    <h3 class="product-card-title">@item.ProductName</h3>
+
+                    <div class="product-card-meta">
+                        <span class="product-card-price">@item.Price.ToString("N0") đ</span>
+                        <a class="product-detail-link" asp-controller="Product" asp-action="Detail" asp-route-id="@item.ProductID">Xem chi tiết</a>
+                    </div>
+
+                    <form asp-controller="Cart" asp-action="Add" method="post" class="mt-3">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@item.ProductID" />
+                        <input type="hidden" name="quantity" value="1" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-outline-dark product-card-btn">Đưa vào giỏ hàng</button>
+                            <button type="submit" class="btn btn-dark product-card-btn" formaction="@Url.Action("BuyNow", "Cart")">Thanh toán</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (Model.Products.RowCount == 0)
+{
+    <div class="empty-state mt-4">
+        <h3>Chưa có sản phẩm phù hợp</h3>
+        <p>Thử thay đổi từ khóa hoặc khoảng giá để mở rộng kết quả.</p>
+    </div>
+}
+
+@if (Model.Products.PageCount > 1)
+{
+    var currentPage = Model.Products.Page;
+    var totalPages = Model.Products.PageCount;
+    var startPage = Math.Max(2, currentPage - 2);
+    var endPage = Math.Min(totalPages - 1, currentPage + 2);
+
+    <nav class="mt-4 d-flex justify-content-center">
+        <ul class="pagination justify-content-center">
+            <li class="page-item @(currentPage == 1 ? "disabled" : null)">
+                <a class="page-link"
+                   asp-controller="Product"
+                   asp-action="Index"
+                   asp-route-Page="@(currentPage - 1)"
+                   asp-route-SearchValue="@Model.SearchInput.SearchValue"
+                   asp-route-CategoryID="@Model.SearchInput.CategoryID"
+                   asp-route-MinPrice="@Model.SearchInput.MinPrice"
+                   asp-route-MaxPrice="@Model.SearchInput.MaxPrice">‹</a>
+            </li>
+
+            <li class="page-item @(currentPage == 1 ? "active" : null)">
+                <a class="page-link"
+                   asp-controller="Product"
+                   asp-action="Index"
+                   asp-route-Page="1"
+                   asp-route-SearchValue="@Model.SearchInput.SearchValue"
+                   asp-route-CategoryID="@Model.SearchInput.CategoryID"
+                   asp-route-MinPrice="@Model.SearchInput.MinPrice"
+                   asp-route-MaxPrice="@Model.SearchInput.MaxPrice">1</a>
+            </li>
+
+            @if (startPage > 2)
+            {
+                <li class="page-item disabled">
+                    <span class="page-link">...</span>
+                </li>
+            }
+
+            @for (var pageNumber = startPage; pageNumber <= endPage; pageNumber++)
+            {
+                <li class="page-item @(pageNumber == currentPage ? "active" : null)">
+                    <a class="page-link"
+                       asp-controller="Product"
+                       asp-action="Index"
+                       asp-route-Page="@pageNumber"
+                       asp-route-SearchValue="@Model.SearchInput.SearchValue"
+                       asp-route-CategoryID="@Model.SearchInput.CategoryID"
+                       asp-route-MinPrice="@Model.SearchInput.MinPrice"
+                       asp-route-MaxPrice="@Model.SearchInput.MaxPrice">@pageNumber</a>
+                </li>
+            }
+
+            @if (endPage < totalPages - 1)
+            {
+                <li class="page-item disabled">
+                    <span class="page-link">...</span>
+                </li>
+            }
+
+            @if (totalPages > 1)
+            {
+                <li class="page-item @(currentPage == totalPages ? "active" : null)">
+                    <a class="page-link"
+                       asp-controller="Product"
+                       asp-action="Index"
+                       asp-route-Page="@totalPages"
+                       asp-route-SearchValue="@Model.SearchInput.SearchValue"
+                       asp-route-CategoryID="@Model.SearchInput.CategoryID"
+                       asp-route-MinPrice="@Model.SearchInput.MinPrice"
+                       asp-route-MaxPrice="@Model.SearchInput.MaxPrice">@totalPages</a>
+                </li>
+            }
+
+            <li class="page-item @(currentPage == totalPages ? "disabled" : null)">
+                <a class="page-link"
+                   asp-controller="Product"
+                   asp-action="Index"
+                   asp-route-Page="@(currentPage + 1)"
+                   asp-route-SearchValue="@Model.SearchInput.SearchValue"
+                   asp-route-CategoryID="@Model.SearchInput.CategoryID"
+                   asp-route-MinPrice="@Model.SearchInput.MinPrice"
+                   asp-route-MaxPrice="@Model.SearchInput.MaxPrice">›</a>
+            </li>
+        </ul>
+    </nav>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.querySelector(".product-filter-card");
+            const priceInputs = document.querySelectorAll(".price-filter-input");
+
+            function formatPrice(value) {
+                const digits = (value || "").replace(/\D/g, "");
+                if (!digits) return "";
+                return Number(digits).toLocaleString("vi-VN");
+            }
+
+            priceInputs.forEach(input => {
+                input.addEventListener("input", function () {
+                    this.value = formatPrice(this.value);
+                });
+            });
+
+            if (form) {
+                form.addEventListener("submit", function () {
+                    priceInputs.forEach(input => {
+                        input.value = (input.value || "").replace(/\D/g, "");
+                    });
+
+                    const searchInput = form.querySelector('input[name="SearchValue"]');
+                    const categoryInput = form.querySelector('select[name="CategoryID"]');
+                    const minPriceInput = form.querySelector('input[name="MinPrice"]');
+                    const maxPriceInput = form.querySelector('input[name="MaxPrice"]');
+                    const pageInput = form.querySelector('input[name="Page"]');
+                    const searchValue = (searchInput?.value || "").trim();
+                    const categoryId = categoryInput?.value || "";
+                    const minPrice = minPriceInput?.value || "";
+                    const maxPrice = maxPriceInput?.value || "";
+                    if (searchInput) searchInput.disabled = !searchValue;
+                    if (categoryInput) categoryInput.disabled = !categoryId || categoryId === "0";
+                    if (minPriceInput) minPriceInput.disabled = !minPrice;
+                    if (maxPriceInput) maxPriceInput.disabled = !maxPrice;
+                    if (pageInput) pageInput.disabled = !pageInput.value || pageInput.value === "1";
+                    form.action = '/Product';
+                });
+            }
+        });
+    </script>
+}

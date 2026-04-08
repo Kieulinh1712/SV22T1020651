@@ -1,0 +1,134 @@
+﻿@model SV22T1020651.Models.Catalog.Product
+@{
+    ViewBag.Title = "Chi tiết mặt hàng";
+    var supplierName = ViewBag.SupplierName as string ?? "";
+    var categoryName = ViewBag.CategoryName as string ?? "";
+    var attributes = ViewBag.Attributes as List<SV22T1020651.Models.Catalog.ProductAttribute> ?? new List<SV22T1020651.Models.Catalog.ProductAttribute>();
+    var photoName = string.IsNullOrWhiteSpace(Model.Photo) ? "nophoto.png" : Model.Photo;
+}
+
+@section PageToolBar {
+    <a href="~/Product/Edit/@Model.ProductID" class="btn btn-primary">
+        <i class="bi bi-pencil"></i> Chỉnh sửa
+    </a>
+    <a href="~/Product" class="btn btn-secondary ms-1">
+        <i class="bi bi-arrow-left"></i> Quay lại
+    </a>
+}
+
+<div class="row">
+    <div class="col-md-5">
+        <div class="card card-primary card-outline">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-image me-2"></i>Hình ảnh sản phẩm
+                </h5>
+            </div>
+            <div class="card-body text-center">
+                <img src="~/images/products/@photoName"
+                     alt="@Model.ProductName"
+                     class="img-fluid img-thumbnail"
+                     style="max-height: 320px;" />
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card card-primary card-outline">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-box-seam me-2"></i>Thông tin mặt hàng
+                </h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-bordered align-middle mb-0">
+                    <tbody>
+                        <tr>
+                            <th style="width: 180px;">Mã mặt hàng</th>
+                            <td>@Model.ProductID</td>
+                        </tr>
+                        <tr>
+                            <th>Tên mặt hàng</th>
+                            <td><strong>@Model.ProductName</strong></td>
+                        </tr>
+                        <tr>
+                            <th>Loại hàng</th>
+                            <td>@categoryName</td>
+                        </tr>
+                        <tr>
+                            <th>Nhà cung cấp</th>
+                            <td>@supplierName</td>
+                        </tr>
+                        <tr>
+                            <th>Đơn vị tính</th>
+                            <td>@Model.Unit</td>
+                        </tr>
+                        <tr>
+                            <th>Giá bán</th>
+                            <td class="text-danger fw-bold">@Model.Price.ToString("N0")</td>
+                        </tr>
+                        <tr>
+                            <th>Trạng thái</th>
+                            <td>
+                                @if (Model.IsSelling)
+                                {
+                                    <span class="badge bg-success">Đang bán</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Ngừng bán</span>
+                                }
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Mô tả</th>
+                            <td>@Model.ProductDescription</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-primary card-outline mt-3">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-tags me-2"></i>Thuộc tính sản phẩm
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        @if (attributes.Any())
+        {
+            <table class="table table-bordered table-hover mb-0">
+                <thead class="table-secondary">
+                    <tr>
+                        <th style="width: 80px;">STT</th>
+                        <th>Tên thuộc tính</th>
+                        <th>Giá trị</th>
+                        <th style="width: 120px;">Thứ tự</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        var index = 1;
+                    }
+                    @foreach (var item in attributes)
+                    {
+                        <tr>
+                            <td class="text-center">@index</td>
+                            <td>@item.AttributeName</td>
+                            <td>@item.AttributeValue</td>
+                            <td class="text-center">@item.DisplayOrder</td>
+                        </tr>
+                        index++;
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="p-3 text-muted">Mặt hàng này chưa có thuộc tính nào.</div>
+        }
+    </div>
+</div>

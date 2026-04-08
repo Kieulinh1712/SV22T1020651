@@ -1,0 +1,206 @@
+﻿@model List<SV22T1020651.Models.Sales.OrderDetailViewInfo>
+@using System.Globalization
+@{
+    ViewData["Title"] = "Giỏ hàng";
+    var total = Model.Sum(x => x.Quantity * x.SalePrice);
+    var totalQuantity = Model.Sum(x => x.Quantity);
+    var itemCount = Model.Count;
+}
+
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-1">Giỏ hàng của bạn</h1>
+        <p class="text-secondary mb-0">Rà soát sản phẩm và chọn đúng món bạn muốn thanh toán.</p>
+    </div>
+    <a class="btn btn-outline-dark" asp-controller="Product" asp-action="Index">Tiếp tục mua sắm</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="empty-state">
+        <h3>Giỏ hàng đang trống</h3>
+        <p>Hãy quay lại danh mục để thêm sản phẩm bạn muốn mua.</p>
+    </div>
+}
+else
+{
+    <form asp-controller="Order" asp-action="Checkout" method="get" id="checkout-selected-form"></form>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 56px;">
+                                    <input class="form-check-input" type="checkbox" id="select-all-cart-items" checked />
+                                </th>
+                                <th style="width: 96px;">Ảnh</th>
+                                <th>Sản phẩm</th>
+                                <th>Đơn giá</th>
+                                <th>Số lượng</th>
+                                <th>Thành tiền</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                var lineTotal = item.Quantity * item.SalePrice;
+                                <tr>
+                                    <td>
+                                        <input class="form-check-input cart-item-checkbox"
+                                               type="checkbox"
+                                               name="selectedProductIds"
+                                               value="@item.ProductID"
+                                               form="checkout-selected-form"
+                                               data-quantity="@item.Quantity"
+                                               data-line-total="@lineTotal.ToString(CultureInfo.InvariantCulture)"
+                                               checked />
+                                    </td>
+                                    <td>
+                                        <div class="cart-thumb">
+                                            @if (!string.IsNullOrWhiteSpace(item.Photo))
+                                            {
+                                                <img src="~/images/products/@item.Photo" alt="@item.ProductName" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                                            }
+                                            <div class="product-fallback" style="display:@(string.IsNullOrWhiteSpace(item.Photo) ? "flex" : "none")">Không có ảnh</div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold">@item.ProductName</div>
+                                        <div class="text-secondary small">@item.Unit</div>
+                                        <a class="small text-decoration-none" asp-controller="Product" asp-action="Detail" asp-route-id="@item.ProductID">Xem chi tiết</a>
+                                    </td>
+                                    <td>@item.SalePrice.ToString("N0") đ</td>
+                                    <td style="width: 180px;">
+                                        <form asp-controller="Cart" asp-action="Update" method="post" class="d-flex gap-2">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="productId" value="@item.ProductID" />
+                                            <input class="form-control" type="number" name="quantity" min="0" value="@item.Quantity" />
+                                            <button class="btn btn-sm btn-dark" type="submit">Lưu</button>
+                                        </form>
+                                    </td>
+                                    <td class="fw-semibold">@lineTotal.ToString("N0") đ</td>
+                                    <td class="text-end">
+                                        <form asp-controller="Cart" asp-action="Remove" method="post" onsubmit="return confirm('Bạn có chắc chắn muốn xóa món hàng này khỏi giỏ hàng không?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="productId" value="@item.ProductID" />
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Xóa</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h4">Tóm tắt đơn hàng</h2>
+                    <div class="d-flex justify-content-between border-bottom py-2">
+                        <span>Số lượng đã chọn</span>
+                        <strong id="selected-quantity">@totalQuantity</strong>
+                    </div>
+                    <div class="d-flex justify-content-between border-bottom py-2">
+                        <span>Sản phẩm đã chọn</span>
+                        <strong id="selected-item-count">@itemCount</strong>
+                    </div>
+                    <div class="d-flex justify-content-between py-3">
+                        <span>Tổng tiền thanh toán</span>
+                        <strong class="fs-5" id="selected-total-amount">@total.ToString("N0") đ</strong>
+                    </div>
+                    <div class="small text-secondary mb-3">
+                        Tổng này được tính theo thành tiền của các sản phẩm đang được chọn, không phải đơn giá từng món.
+                    </div>
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <button class="btn btn-dark w-100 mb-2" type="submit" form="checkout-selected-form">Thanh toán sản phẩm đã chọn</button>
+                    }
+                    else
+                    {
+                        <a class="btn btn-dark w-100 mb-2" asp-controller="Account" asp-action="Login" asp-route-returnUrl="/Cart">Đăng nhập để đặt hàng</a>
+                    }
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm mt-3">
+                <div class="card-body">
+                    <form asp-controller="Cart" asp-action="Clear" method="post" onsubmit="return confirm('Bạn có chắc chắn muốn làm trống giỏ hàng không?');">
+                        @Html.AntiForgeryToken()
+                        <button class="btn btn-outline-secondary w-100" type="submit">Làm trống giỏ hàng</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const selectAll = document.getElementById('select-all-cart-items');
+            const itemCheckboxes = Array.from(document.querySelectorAll('.cart-item-checkbox'));
+            const form = document.getElementById('checkout-selected-form');
+            const quantityNode = document.getElementById('selected-quantity');
+            const itemCountNode = document.getElementById('selected-item-count');
+            const totalNode = document.getElementById('selected-total-amount');
+
+            function formatCurrency(value) {
+                return new Intl.NumberFormat('vi-VN').format(value) + ' đ';
+            }
+
+            function syncSummary() {
+                let selectedQuantity = 0;
+                let selectedCount = 0;
+                let selectedTotal = 0;
+
+                itemCheckboxes.forEach(function (checkbox) {
+                    if (!checkbox.checked) return;
+
+                    selectedCount += 1;
+                    selectedQuantity += Number(checkbox.dataset.quantity || 0);
+                    selectedTotal += Number(checkbox.dataset.lineTotal || 0);
+                });
+
+                if (quantityNode) quantityNode.textContent = selectedQuantity;
+                if (itemCountNode) itemCountNode.textContent = selectedCount;
+                if (totalNode) totalNode.textContent = formatCurrency(selectedTotal);
+
+                if (selectAll) {
+                    selectAll.checked = itemCheckboxes.length > 0 && itemCheckboxes.every(function (item) { return item.checked; });
+                }
+            }
+
+            if (selectAll) {
+                selectAll.addEventListener('change', function () {
+                    itemCheckboxes.forEach(function (checkbox) {
+                        checkbox.checked = selectAll.checked;
+                    });
+                    syncSummary();
+                });
+            }
+
+            itemCheckboxes.forEach(function (checkbox) {
+                checkbox.addEventListener('change', syncSummary);
+            });
+
+            if (form) {
+                form.addEventListener('submit', function (event) {
+                    const selectedCount = itemCheckboxes.filter(function (item) { return item.checked; }).length;
+                    if (selectedCount === 0) {
+                        event.preventDefault();
+                        alert('Vui lòng chọn ít nhất một sản phẩm để thanh toán.');
+                    }
+                });
+            }
+
+            syncSummary();
+        });
+    </script>
+}

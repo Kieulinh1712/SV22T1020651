@@ -1,0 +1,205 @@
+@model CheckoutViewModel
+@inject IConfiguration Configuration
+@{
+    ViewData["Title"] = "Xác nhận đơn hàng";
+    var bankName = Configuration["PaymentSettings:BankTransfer:BankName"] ?? "Vietcombank";
+    var accountNumber = Configuration["PaymentSettings:BankTransfer:AccountNumber"] ?? "0123456789";
+    var accountHolder = Configuration["PaymentSettings:BankTransfer:AccountHolder"] ?? "SV22T1020651 SHOP";
+    var transferPrefix = Configuration["PaymentSettings:BankTransfer:TransferPrefix"] ?? "DH";
+}
+
+<section class="checkout-shell">
+    @if (!(User.Identity?.IsAuthenticated ?? false))
+    {
+        <div class="checkout-topbar">
+            <span>Hãy <a asp-controller="Account" asp-action="Login">đăng nhập</a> để mua hàng nhanh hơn.</span>
+            <a asp-controller="Product" asp-action="Index">Tiếp tục mua hàng &gt;&gt;</a>
+        </div>
+    }
+
+    <div class="checkout-heading">
+        <h1 class="checkout-title">Xác nhận đơn hàng</h1>
+    </div>
+
+    <form method="post" class="checkout-form">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        @foreach (var productId in Model.SelectedProductIds.Distinct())
+        {
+            <input type="hidden" name="SelectedProductIds" value="@productId" />
+        }
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm checkout-card h-100">
+                    <div class="card-body">
+                        <div class="checkout-section-title">Thông tin mua hàng</div>
+
+                        <div class="mb-3">
+                            <label asp-for="DeliveryName" class="form-label required-label"></label>
+                            <input asp-for="DeliveryName" class="form-control" placeholder="Họ và tên người nhận" />
+                            <span asp-validation-for="DeliveryName" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="DeliveryPhone" class="form-label required-label"></label>
+                            <input asp-for="DeliveryPhone" class="form-control" placeholder="Số điện thoại liên hệ" />
+                            <span asp-validation-for="DeliveryPhone" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ContactEmail" class="form-label"></label>
+                            <input asp-for="ContactEmail" class="form-control" placeholder="Email nhận thông tin đơn hàng" />
+                            <span asp-validation-for="ContactEmail" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="DeliveryProvince" class="form-label required-label"></label>
+                            <select asp-for="DeliveryProvince" asp-items="Model.Provinces" class="form-select">
+                                <option value="">Chọn tỉnh/thành phố</option>
+                            </select>
+                            <span asp-validation-for="DeliveryProvince" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-0">
+                            <label asp-for="DeliveryAddress" class="form-label required-label"></label>
+                            <textarea asp-for="DeliveryAddress" class="form-control" rows="3" placeholder="Số nhà, đường, phường/xã, quận/huyện..."></textarea>
+                            <span asp-validation-for="DeliveryAddress" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm checkout-card h-100">
+                    <div class="card-body">
+                        <div class="checkout-section-title">Sản phẩm thanh toán (@Model.CartItems.Count sản phẩm)</div>
+
+                        <div class="checkout-items">
+                            @foreach (var item in Model.CartItems)
+                            {
+                                <div class="checkout-item checkout-item-compact">
+                                    <div class="checkout-item-main">
+                                        <div class="checkout-item-thumb">
+                                            @if (!string.IsNullOrWhiteSpace(item.Photo))
+                                            {
+                                                <img src="~/images/products/@item.Photo" alt="@item.ProductName" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                                            }
+                                            <div class="product-fallback" style="display:@(string.IsNullOrWhiteSpace(item.Photo) ? "flex" : "none")">Không có ảnh</div>
+                                        </div>
+                                        <div class="checkout-item-info">
+                                            <div class="checkout-item-name">@item.ProductName</div>
+                                            <div class="checkout-item-meta">Số lượng: @item.Quantity</div>
+                                            <div class="checkout-item-meta">Giá 1 sản phẩm: @item.SalePrice.ToString("N0") đ</div>
+                                            <div class="checkout-item-meta">Thành tiền: @((item.Quantity * item.SalePrice).ToString("N0")) đ</div>
+                                        </div>
+                                    </div>
+                                    <div class="checkout-item-total">@((item.Quantity * item.SalePrice).ToString("N0")) đ</div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm checkout-summary-card h-100">
+                    <div class="card-body">
+                        <div class="checkout-section-title">Thanh toán</div>
+
+                        <div class="checkout-summary-lines checkout-summary-lines-top">
+                            <div class="checkout-summary-row">
+                                <span>Tạm tính theo sản phẩm đã chọn</span>
+                                <strong>@Model.TotalAmount.ToString("N0") đ</strong>
+                            </div>
+                            <div class="checkout-summary-row">
+                                <span>Khuyến mãi</span>
+                                <strong>-0 đ</strong>
+                            </div>
+                            <div class="checkout-summary-row">
+                                <span>Tổng chiết khấu</span>
+                                <strong>-0 đ</strong>
+                            </div>
+                            <div class="checkout-summary-row">
+                                <span>Phí giao hàng</span>
+                                <strong class="text-success">Miễn phí</strong>
+                            </div>
+                        </div>
+
+                        <div class="checkout-grand-total checkout-grand-total-compact">
+                            <span>Thành tiền</span>
+                            <strong>@Model.GrandTotal.ToString("N0") đ</strong>
+                        </div>
+
+                        <div class="checkout-payment-box mt-4">
+                            <div class="checkout-subtitle">Hình thức thanh toán</div>
+
+                            <div class="payment-option-list">
+                                <label class="payment-option">
+                                    <input asp-for="PaymentMethod" type="radio" value="@CheckoutViewModel.CashOnDelivery" />
+                                    <span>Thanh toán khi nhận hàng (COD)</span>
+                                </label>
+
+                                <label class="payment-option">
+                                    <input asp-for="PaymentMethod" type="radio" value="@CheckoutViewModel.BankTransfer" />
+                                    <span>Chuyển khoản ngân hàng</span>
+                                    <small class="payment-option-badge">Mới</small>
+                                </label>
+                            </div>
+                            <span asp-validation-for="PaymentMethod" class="text-danger d-block mt-2"></span>
+
+                            <div id="bankTransferInfo" class="bank-transfer-box @(Model.PaymentMethod == CheckoutViewModel.BankTransfer ? string.Empty : "d-none")">
+                                <div class="bank-transfer-title">Hướng dẫn chuyển khoản</div>
+                                <div class="bank-transfer-step">1. Bấm <strong>Đặt hàng</strong> để tạo đơn hàng.</div>
+                                <div class="bank-transfer-step">2. Sau khi tạo đơn, mở chi tiết đơn hàng để xem mã chuyển khoản chính xác.</div>
+                                <div class="bank-transfer-step">3. Dùng app ngân hàng của bạn để chuyển đúng số tiền của đơn.</div>
+                                <div><strong>Ngân hàng:</strong> @bankName</div>
+                                <div><strong>Số tài khoản:</strong> @accountNumber</div>
+                                <div><strong>Chủ tài khoản:</strong> @accountHolder</div>
+                                <div><strong>Nội dung chuyển khoản:</strong> @transferPrefix-[Số đơn hàng]</div>
+                                <div class="bank-transfer-note">Ví dụ: nếu đơn hàng là `123` thì nội dung chuyển khoản sẽ là `@transferPrefix-123`.</div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <label asp-for="DeliveryNote" class="form-label"></label>
+                            <textarea asp-for="DeliveryNote" class="form-control" rows="4" placeholder="Viết ghi chú, yêu cầu giao hàng hoặc xuất hóa đơn..."></textarea>
+                            <span asp-validation-for="DeliveryNote" class="text-danger"></span>
+                        </div>
+
+                        <div class="checkout-actions checkout-actions-column">
+                            <button class="btn checkout-submit w-100" type="submit">Đặt hàng</button>
+                            <a class="btn btn-link checkout-back text-center" asp-controller="Cart" asp-action="Index">Quay lại giỏ hàng</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const radios = document.querySelectorAll("input[name='PaymentMethod']");
+            const bankBox = document.getElementById("bankTransferInfo");
+            const bankTransferValue = "@CheckoutViewModel.BankTransfer";
+
+            function syncPaymentInfo() {
+                const checked = document.querySelector("input[name='PaymentMethod']:checked");
+                if (!bankBox) return;
+
+                if (checked && checked.value === bankTransferValue) {
+                    bankBox.classList.remove("d-none");
+                } else {
+                    bankBox.classList.add("d-none");
+                }
+            }
+
+            radios.forEach(radio => radio.addEventListener("change", syncPaymentInfo));
+            syncPaymentInfo();
+        });
+    </script>
+}

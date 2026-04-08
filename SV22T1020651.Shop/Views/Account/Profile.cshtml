@@ -1,0 +1,95 @@
+﻿@model ProfileViewModel
+@{
+    ViewData["Title"] = "Hồ sơ của bạn";
+}
+
+<section class="profile-shell">
+    <div class="profile-heading">
+        <h1 class="profile-title">Hồ sơ của bạn</h1>
+        <p class="profile-subtitle">Quản lý định danh và cập nhật các thông tin cá nhân cần thiết.</p>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm profile-card">
+                <div class="card-body">
+                    <div class="profile-section-title">
+                        <i class="bi bi-person-badge"></i>
+                        <span>Thông tin chung</span>
+                    </div>
+
+                    <form method="post" class="profile-form">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="CustomerName" class="form-label profile-label"></label>
+                                <input asp-for="CustomerName" class="form-control profile-input" />
+                                <span asp-validation-for="CustomerName" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="ContactName" class="form-label profile-label"></label>
+                                <input asp-for="ContactName" class="form-control profile-input" />
+                                <span asp-validation-for="ContactName" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Phone" class="form-label profile-label"></label>
+                                <input asp-for="Phone" class="form-control profile-input" />
+                                <span asp-validation-for="Phone" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label profile-label"></label>
+                                <input asp-for="Email" class="form-control profile-input" />
+                                <div class="profile-hint">Dùng để khôi phục mật khẩu.</div>
+                                <span asp-validation-for="Email" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Province" class="form-label profile-label"></label>
+                                <input asp-for="Province" class="form-control profile-input" />
+                                <span asp-validation-for="Province" class="text-danger"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Address" class="form-label profile-label"></label>
+                                <textarea asp-for="Address" class="form-control profile-input" rows="3"></textarea>
+                                <span asp-validation-for="Address" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="profile-actions">
+                            <button class="btn profile-submit" type="submit">Cập nhật thông tin</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm profile-side-card">
+                <div class="card-body">
+                    <div class="profile-side-icon">
+                        <i class="bi bi-lock-fill"></i>
+                    </div>
+                    <h2 class="profile-side-title">Bảo mật &amp; Trợ giúp</h2>
+                    <p class="profile-side-text">
+                        Đăng nhập định kỳ và bảo vệ tài khoản bằng việc thay đổi mật khẩu thường xuyên.
+                    </p>
+
+                    <a class="btn profile-password-btn w-100" asp-controller="Account" asp-action="ChangePassword">
+                        Cập nhật mật khẩu
+                        <span aria-hidden="true">→</span>
+                    </a>
+
+                    <div class="profile-support">
+                        <div class="profile-support-title">Cần hỗ trợ?</div>
+                        <div class="profile-support-link">Liên hệ với CSKH</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

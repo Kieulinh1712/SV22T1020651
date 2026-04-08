@@ -1,0 +1,44 @@
+﻿@model ProductAttribute
+@{
+    ViewBag.Title = Model.AttributeID == 0 ? "Thêm thuộc tính" : "Cập nhật thuộc tính";
+}
+@section PageToolBar {
+    <button type="submit" form="formEdit" class="btn btn-primary"><i class="bi bi-save"></i> Lưu thuộc tính</button>
+    <a href="~/Product/Edit/@Model.ProductID#attributes" class="btn btn-secondary ms-1"><i class="bi bi-arrow-left"></i> Quay lại</a>
+}
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card card-outline card-success">
+            <div class="card-body">
+                <form id="formEdit" method="post" action="~/Product/SaveAttribute">
+                    <input type="hidden" asp-for="ProductID" />
+                    <input type="hidden" asp-for="AttributeID" />
+
+                    <div class="row mb-3">
+                        <label class="col-sm-3 fw-semibold">Tên thuộc tính</label>
+                        <div class="col-sm-9">
+                            <input type="text" asp-for="AttributeName" class="form-control" placeholder="Ví dụ: Màu sắc, Kích thước, Chất liệu..." autofocus />
+                            <div class="form-text">Đây là tên thông tin mà khách hàng sẽ nhìn thấy trong phần thuộc tính sản phẩm.</div>
+                            <span asp-validation-for="AttributeName" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <label class="col-sm-3 fw-semibold">Giá trị thuộc tính</label>
+                        <div class="col-sm-9">
+                            <input type="text" asp-for="AttributeValue" class="form-control" placeholder="Ví dụ: Đen, 120x60cm, Gỗ sồi..." />
+                            <div class="form-text">Nhập nội dung cụ thể tương ứng với tên thuộc tính ở trên.</div>
+                            <span asp-validation-for="AttributeValue" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="row mb-4">
+                        <label class="col-sm-3 fw-semibold">Thứ tự hiển thị</label>
+                        <div class="col-sm-3">
+                            <input type="number" asp-for="DisplayOrder" class="form-control" min="1" />
+                            <span asp-validation-for="DisplayOrder" class="text-danger"></span>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

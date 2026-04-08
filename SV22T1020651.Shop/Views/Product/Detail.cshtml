@@ -1,0 +1,228 @@
+@model ProductDetailsViewModel
+@{
+    ViewData["Title"] = Model.Product.ProductName;
+    var productCode = $"SP-{Model.Product.ProductID:D4}";
+    var descriptionText = string.IsNullOrWhiteSpace(Model.Product.ProductDescription)
+        ? "Sản phẩm này hiện chưa có mô tả chi tiết."
+        : Model.Product.ProductDescription;
+
+    var galleryItems = new List<(string Photo, string Alt)>();
+    if (!string.IsNullOrWhiteSpace(Model.Product.Photo))
+    {
+        galleryItems.Add((Model.Product.Photo, Model.Product.ProductName));
+    }
+
+    foreach (var photo in Model.Photos)
+    {
+        if (string.IsNullOrWhiteSpace(photo.Photo))
+        {
+            continue;
+        }
+
+        if (galleryItems.Any(x => string.Equals(x.Photo, photo.Photo, StringComparison.OrdinalIgnoreCase)))
+        {
+            continue;
+        }
+
+        galleryItems.Add((photo.Photo, string.IsNullOrWhiteSpace(photo.Description) ? Model.Product.ProductName : photo.Description));
+    }
+
+    var mainPhoto = galleryItems.FirstOrDefault().Photo;
+}
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="detail-media shadow-sm product-detail-media">
+            @if (!string.IsNullOrWhiteSpace(mainPhoto))
+            {
+                <img id="product-main-image"
+                     src="~/images/products/@mainPhoto"
+                     alt="@Model.Product.ProductName"
+                     onerror="this.style.display='none'; document.getElementById('product-main-fallback').style.display='flex';" />
+            }
+            <div id="product-main-fallback" class="product-fallback" style="display:@(string.IsNullOrWhiteSpace(mainPhoto) ? "flex" : "none")">Không có ảnh</div>
+        </div>
+
+        @if (galleryItems.Count > 1)
+        {
+            <div class="row g-3 mt-1">
+                @for (var i = 0; i < galleryItems.Count; i++)
+                {
+                    var item = galleryItems[i];
+                    <div class="col-4">
+                        <button type="button"
+                                class="thumb-card product-thumb-card product-thumb-button @(i == 0 ? "is-active" : null)"
+                                data-image-src="@Url.Content($"~/images/products/{item.Photo}")"
+                                data-image-alt="@item.Alt">
+                            <img src="~/images/products/@item.Photo" alt="@item.Alt" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                            <div class="product-fallback" style="display:none">Ảnh lỗi</div>
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-6">
+        <span class="product-category">@Model.CategoryName</span>
+        <h1 class="product-detail-title">@Model.Product.ProductName</h1>
+
+        <div class="product-meta-line">
+            <span class="product-meta-item">Thương hiệu: <strong>@Model.SupplierName</strong></span>
+            <span class="product-meta-sep">|</span>
+            <span class="product-meta-item">Mã SP: <strong>@productCode</strong></span>
+        </div>
+
+        <div class="product-info-card product-info-card-strong">
+            <div class="product-info-row">
+                <div class="product-info-label">Giá:</div>
+                <div class="product-price product-price-large">@Model.Product.Price.ToString("N0") đ</div>
+            </div>
+
+            <div class="product-info-row">
+                <div class="product-info-label">Tình trạng:</div>
+                <div class="product-info-value product-stock @(Model.Product.IsSelling ? "is-available" : "is-unavailable")">
+                    @(Model.Product.IsSelling ? "Còn hàng" : "Tạm hết hàng")
+                </div>
+            </div>
+
+            <div class="product-info-note">
+                <div class="product-info-label">Lưu ý:</div>
+                <div class="product-note-content">
+                    Sản phẩm được bán online và thời gian giao hàng dự kiến từ 3 - 7 ngày sau khi xác nhận đơn.
+                </div>
+            </div>
+
+            <div class="product-info-note">
+                <div class="product-info-label">Vận chuyển:</div>
+                <div class="product-note-content">
+                    <span class="product-shipping-highlight">Miễn phí vận chuyển</span>
+                </div>
+            </div>
+
+            <div class="product-info-row">
+                <div class="product-info-label">Đơn vị tính:</div>
+                <div class="product-info-value">@(string.IsNullOrWhiteSpace(Model.Product.Unit) ? "Sản phẩm" : Model.Product.Unit)</div>
+            </div>
+
+            <div class="product-info-row">
+                <div class="product-info-label">Mã hàng:</div>
+                <div class="product-info-value">@productCode</div>
+            </div>
+
+            <div class="product-info-note">
+                <div class="product-info-label">Mô tả:</div>
+                <div class="product-note-content">@descriptionText</div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm product-buy-card">
+            <div class="card-body">
+                <form asp-controller="Cart" asp-action="Add" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@Model.Product.ProductID" />
+                    <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                    <div class="row g-3 align-items-end">
+                        <div class="col-sm-4">
+                            <label for="quantityInput" class="form-label">Số lượng</label>
+                            <input id="quantityInput" name="quantity" class="form-control" type="number" value="1" min="1" />
+                        </div>
+                        <div class="col-sm-8">
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-outline-dark product-card-btn w-100" @(Model.Product.IsSelling ? null : "disabled")>
+                                    @(Model.Product.IsSelling ? "Đưa vào giỏ hàng" : "Tạm hết hàng")
+                                </button>
+                                <button type="submit" class="btn btn-dark product-card-btn w-100" formaction="@Url.Action("BuyNow", "Cart")" @(Model.Product.IsSelling ? null : "disabled")>
+                                    @(Model.Product.IsSelling ? "Thanh toán" : "Tạm hết hàng")
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.Attributes.Any())
+{
+    <section class="card border-0 shadow-sm mb-4 product-attribute-section">
+        <div class="card-body">
+            <h2 class="h4 mb-3">Thuộc tính sản phẩm</h2>
+            <div class="row g-3">
+                @foreach (var attr in Model.Attributes)
+                {
+                    <div class="col-md-6">
+                        <div class="attribute-card">
+                            <strong>@attr.AttributeName</strong>
+                            <div class="text-secondary">@attr.AttributeValue</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@if (Model.RelatedProducts.Any())
+{
+    <section>
+        <h2 class="h4 mb-3">Sản phẩm liên quan</h2>
+        <div class="row g-4">
+            @foreach (var item in Model.RelatedProducts)
+            {
+                <div class="col-md-6 col-xl-3">
+                    <div class="card h-100 border-0 shadow-sm product-card product-showcase-card">
+                        <div class="product-media">
+                            @if (!string.IsNullOrWhiteSpace(item.Photo))
+                            {
+                                <img src="~/images/products/@item.Photo" alt="@item.ProductName" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                            }
+                            <div class="product-fallback" style="display:@(string.IsNullOrWhiteSpace(item.Photo) ? "flex" : "none")">Không có ảnh</div>
+                            <div class="product-card-overlay"></div>
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <div class="small text-secondary mb-2">@item.CategoryName</div>
+                            <h3 class="h6">@item.ProductName</h3>
+                            <div class="product-card-price mt-auto">@item.Price.ToString("N0") đ</div>
+                            <a class="btn btn-sm btn-outline-dark product-card-btn mt-2" asp-action="Detail" asp-route-id="@item.ProductID">Xem chi tiết</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const mainImage = document.getElementById('product-main-image');
+            const fallback = document.getElementById('product-main-fallback');
+            const thumbs = document.querySelectorAll('.product-thumb-button');
+
+            thumbs.forEach(function (thumb) {
+                thumb.addEventListener('click', function () {
+                    if (!mainImage) return;
+
+                    const imageSrc = thumb.getAttribute('data-image-src');
+                    const imageAlt = thumb.getAttribute('data-image-alt') || '';
+
+                    mainImage.style.display = 'block';
+                    mainImage.src = imageSrc;
+                    mainImage.alt = imageAlt;
+
+                    if (fallback) {
+                        fallback.style.display = 'none';
+                    }
+
+                    thumbs.forEach(function (item) {
+                        item.classList.remove('is-active');
+                    });
+
+                    thumb.classList.add('is-active');
+                });
+            });
+        });
+    </script>
+}
